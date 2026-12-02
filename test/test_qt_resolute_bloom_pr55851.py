@@ -149,7 +149,7 @@ def _fetch_github_file(release_repo, tag, rel_path):
 
 
 def _fetch_git_file(release_repo, tag, rel_path):
-    """Fetch rel_path at tag from a git release repository, returning None if missing."""
+    """Fetch rel_path at tag from a git release repository."""
     content = _fetch_github_file(release_repo, tag, rel_path)
     if content is not None:
         return content
@@ -167,7 +167,9 @@ def _fetch_git_file(release_repo, tag, rel_path):
             )
         file_path = os.path.join(tmpdir, rel_path)
         if not os.path.exists(file_path):
-            return None
+            raise RuntimeError(
+                f"Could not find '{rel_path}' at tag '{tag}' in '{release_repo.url}'"
+            )
         with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
             return f.read()
 
@@ -181,23 +183,20 @@ def check_release_repo(dist_name, repo_name, release_data):
 
     github_path = _get_github_repo_path(release_repo)
     for pkg_name in release_repo.package_names:
-        release_tag = release_repo.get_release_tag(pkg_name)
-        pkg_xml = _fetch_git_file(release_repo, release_tag, 'package.xml')
-        if pkg_xml is None:
-            raise RuntimeError(
-                f"Could not fetch package.xml at '{release_tag}' from '{release_repo.url}'"
-            )
-        qt_keys = get_qt_keys(pkg_xml)
-        if not qt_keys:
-            continue
+        pkg_desc = f"Package '{pkg_name}' in '{dist_name}' ({repo_name} {release_repo.version})"
+        try:
+            release_tag = release_repo.get_release_tag(pkg_name)
+            pkg_xml = _fetch_git_file(release_repo, release_tag, 'package.xml')
+            qt_keys = get_qt_keys(pkg_xml)
+            if not qt_keys:
+                continue
 
-        deb_pkg = pkg_name.replace('_', '-')
-        deb_tag = f'debian/ros-{dist_name}-{deb_pkg}_{release_repo.version}_{TARGET_OS_CODENAME}'
-        control_text = _fetch_git_file(release_repo, deb_tag, 'debian/control')
-        if control_text is None:
-            raise RuntimeError(
-                f"Could not find debian/control at tag '{deb_tag}' in '{release_repo.url}'"
-            )
+            deb_pkg = pkg_name.replace('_', '-')
+            deb_tag = f'debian/ros-{dist_name}-{deb_pkg}_{release_repo.version}_{TARGET_OS_CODENAME}'
+            control_text = _fetch_git_file(release_repo, deb_tag, 'debian/control')
+        except (OSError, RuntimeError) as e:
+            errors.append(f'{pkg_desc}: {e}')
+            continue
 
         violations = find_qt5_control_violations(qt_keys, control_text)
         if violations:
@@ -208,7 +207,7 @@ def check_release_repo(dist_name, repo_name, release_data):
             details = ', '.join(
                 f"'{qt_key}' -> '{bad_deb}'" for qt_key, bad_deb in violations)
             errors.append(
-                f"Package '{pkg_name}' in '{dist_name}' ({repo_name} {release_repo.version}) "
+                f'{pkg_desc} '
                 f'depends on Qt6 abstract rosdep key(s) resolved to Qt5 package(s) on Ubuntu '
                 f'{TARGET_OS_CODENAME} ({details}) in {control_loc}. '
                 f'Please run `rosdep update` and then rerun `bloom-release`.'
