@@ -47,6 +47,7 @@ from scripts import eol_distro_names
 
 from .common import (
     INDEX_YAML,
+    REPO_ROOT,
     get_changed_lines,
     get_changed_repositories,
 )
@@ -252,7 +253,7 @@ def main():
 
     for path, lines in diffed_lines.items():
         url = 'file://%s' % INDEX_YAML
-        path = os.path.abspath(path)
+        path = os.path.join(REPO_ROOT, path)
         if path not in get_all_distribution_filenames(url):
             # print("not verifying diff of file %s" % path)
             continue
