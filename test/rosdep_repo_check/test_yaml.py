@@ -94,3 +94,25 @@ def test_null_only_change_does_not_check_unmodified_packages(monkeypatch):
         'test.rosdep_repo_check.verify.find_package', unexpected_package_check)
 
     assert list(verify_rules(config, changed_rules, rules)) == []
+
+
+@pytest.mark.parametrize(('line', 'expected'), [
+    (1, {'version': 2}),
+    (5, {'repositories': {'example': {'release': {'version': '1.0.0-1'}}}}),
+    (7, {'repositories': {'example': {'source': {'test_pull_requests': True}}}}),
+    (8, {'repositories': {'example': {'status': 'maintained'}}}),
+])
+def test_isolate_scalar_values(line, expected):
+    data = yaml.load(
+        'version: 2\n'
+        'repositories:\n'
+        '  example:\n'
+        '    release:\n'
+        '      version: 1.0.0-1\n'
+        '    source:\n'
+        '      test_pull_requests: true\n'
+        '    status: maintained\n',
+        Loader=AnnotatedSafeLoader,
+    )
+
+    assert isolate_yaml_snippets_from_line_numbers(data, [line]) == expected

@@ -1,18 +1,15 @@
 #!/usr/bin/env python
 
-import os
-
 from rosdistro import get_index
 from scripts import eol_distro_names
 from scripts.check_rosdistro_urls import main as check_rosdistro_urls
 
+from .common import INDEX_YAML
 from .fold_block import Fold
-
-FILES_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 
 def test_rosdistro_urls():
-    index_url = 'file://' + FILES_DIR + '/index.yaml'
+    index_url = 'file://' + INDEX_YAML
     index = get_index(index_url)
     failed_distros = []
     fold_blocks = []

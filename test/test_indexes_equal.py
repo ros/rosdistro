@@ -29,19 +29,15 @@ import os
 
 from rosdistro import get_index
 
+from .common import INDEX_V4_YAML, INDEX_YAML
 from .fold_block import Fold
-
-INDEX_V3_YAML = os.path.normpath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), '..', 'index.yaml'))
-INDEX_V4_YAML = os.path.normpath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), '..', 'index-v4.yaml'))
 
 
 def test_build_caches():
     with Fold():
         print('Checking that the index.yaml and index-v4.yaml files contain '
               'the same information expect additional metadata in the v4.')
-        index_v3 = get_index('file://' + os.path.abspath(INDEX_V3_YAML))
+        index_v3 = get_index('file://' + os.path.abspath(INDEX_YAML))
         index_v4 = get_index('file://' + os.path.abspath(INDEX_V4_YAML))
 
         dist_names_v3 = list(sorted(index_v3.distributions.keys()))
