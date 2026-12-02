@@ -28,7 +28,6 @@
 import os
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 from urllib.error import HTTPError
@@ -45,7 +44,11 @@ from .common import (
 )
 from .fold_block import Fold
 
-TARGET_DISTROS = ('lyrical', 'rolling')
+TARGET_DISTROS = (
+    'lyrical',
+    # Remove 'rolling' when Rolling no longer targets Ubuntu Resolute.
+    'rolling',
+)
 TARGET_OS_CODENAME = 'resolute'
 
 # Rosdep keys that accidentally mapped to Qt5 on Ubuntu Resolute in #54906
@@ -155,10 +158,13 @@ def _fetch_git_file(release_repo, tag, rel_path):
         res = subprocess.run(
             ['git', 'clone', '--depth', '1', '--branch', tag, release_repo.url, tmpdir],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
         )
         if res.returncode != 0:
-            return None
+            raise RuntimeError(
+                f"Failed to clone tag '{tag}' from '{release_repo.url}': {res.stderr.strip()}"
+            )
         file_path = os.path.join(tmpdir, rel_path)
         if not os.path.exists(file_path):
             return None
@@ -189,12 +195,9 @@ def check_release_repo(dist_name, repo_name, release_data):
         deb_tag = f'debian/ros-{dist_name}-{deb_pkg}_{release_repo.version}_{TARGET_OS_CODENAME}'
         control_text = _fetch_git_file(release_repo, deb_tag, 'debian/control')
         if control_text is None:
-            print(
-                f'Skipping {dist_name}/{pkg_name} ({release_repo.version}): '
-                f"no debian/control at tag '{deb_tag}' in {release_repo.url}",
-                file=sys.stderr,
+            raise RuntimeError(
+                f"Could not find debian/control at tag '{deb_tag}' in '{release_repo.url}'"
             )
-            continue
 
         violations = find_qt5_control_violations(qt_keys, control_text)
         if violations:
