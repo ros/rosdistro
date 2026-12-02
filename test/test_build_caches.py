@@ -8,9 +8,8 @@ from rosdistro.distribution_cache_generator import generate_distribution_cache
 
 from scripts import eol_distro_names
 
+from .common import INDEX_YAML
 from .fold_block import Fold
-
-INDEX_YAML = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.yaml'))
 
 
 def test_build_caches():

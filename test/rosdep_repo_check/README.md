@@ -13,7 +13,7 @@ Links to package web indexes/dashboards is also printed in the action logs.
 To review the entire rosdep database and not only the rules that were changed in the most recent commit, it is also possible to invoke the test as a python module. For example:
 ```
 
-PYTHONPATH=test python3 -m rosdep_repo_check
+python3 -m test.rosdep_repo_check
 ```
 
 ## Adding new repository checks

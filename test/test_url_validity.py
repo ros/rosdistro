@@ -30,7 +30,6 @@
 from __future__ import print_function
 from . import hook_permissions
 
-from io import StringIO
 import os
 import re
 import shutil
@@ -45,19 +44,16 @@ except ImportError:
 
 import rosdistro
 from scripts import eol_distro_names
-import unidiff
-import yaml
-from yaml.composer import Composer
-from yaml.constructor import Constructor
 
+from .common import (
+    INDEX_YAML,
+    get_changed_lines,
+    get_changed_repositories,
+)
 from .fold_block import Fold
 
 # for commented debugging code below
 # import pprint
-
-UPSTREAM_NAME = 'unittest_upstream_comparison'
-DIFF_BRANCH = 'master'
-DIFF_REPO = 'https://github.com/ros/rosdistro.git'
 
 
 TARGET_FILE_BLACKLIST = []
@@ -86,23 +82,6 @@ def get_eol_distribution_filenames(url=None):
                 dpath = os.path.abspath(urlparse(f).path)
                 distribution_filenames.append(dpath)
     return distribution_filenames
-
-
-def detect_lines(diffstr):
-    """Take a diff string and return a dict of
-    files with line numbers changed"""
-    resultant_lines = {}
-    # diffstr is already decoded
-    io = StringIO(diffstr)
-    udiff = unidiff.PatchSet(io)
-    for file in udiff:
-        target_lines = []
-        # if file.path in TARGET_FILES:
-        for hunk in file:
-            target_lines += range(hunk.target_start,
-                                  hunk.target_start + hunk.target_length)
-        resultant_lines[file.path] = target_lines
-    return resultant_lines
 
 
 def check_git_remote_exists(url, version, tags_valid=False, commits_valid=False):
@@ -179,7 +158,7 @@ def check_source_repo_entry_for_errors(source, tags_valid=False, commits_valid=F
     errors = []
     if source['type'] != 'git':
         print('Cannot verify remote of type[%s] from line [%s] skipping.'
-              % (source['type'], source['__line__']))
+              % (source['type'], source.__line__))
         return None
 
     version = source['version'] if source['version'] else None
@@ -188,7 +167,7 @@ def check_source_repo_entry_for_errors(source, tags_valid=False, commits_valid=F
         errors.append(
             'Could not validate repository with url %s and version %s from'
             ' entry at line %s. Error reason: %s'
-            % (source['url'], version, source['__line__'], error_reason))
+            % (source['url'], version, source.__line__, error_reason))
     test_pr = source['test_pull_requests'] if 'test_pull_requests' in source else None
     if test_pr:
         parsedurl = urlparse(source['url'])
@@ -234,21 +213,21 @@ def detect_post_eol_release(n, repo, lines):
     errors = []
     if 'release' in repo:
         release_element = repo['release']
-        start_line = release_element['__line__']
+        start_line = release_element.__line__
         end_line = start_line
         if 'tags' not in release_element:
             print('Missing tags element in release section skipping')
             return []
         # There are 3 lines beyond the tags line. The tag contents as well as
         # the url and version number
-        end_line = release_element['tags']['__line__'] + 3
+        end_line = release_element['tags'].__line__ + 3
         matching_lines = [l for l in lines if l >= start_line and l <= end_line]
         if matching_lines:
             errors.append('There is a change to a release section of an EOLed '
                           'distribution. Lines: %s' % matching_lines)
     if 'doc' in repo:
         doc_element = repo['doc']
-        start_line = doc_element['__line__']
+        start_line = doc_element.__line__
         end_line = start_line + 3
         # There are 3 lines beyond the tags line. The tag contents as well as
         # the url and version number
@@ -260,86 +239,19 @@ def detect_post_eol_release(n, repo, lines):
     return errors
 
 
-def load_yaml_with_lines(filename):
-    d = open(filename).read()
-    loader = yaml.Loader(d)
-
-    def compose_node(parent, index):
-        # the line number where the previous token has ended (plus empty lines)
-        line = loader.line
-        node = Composer.compose_node(loader, parent, index)
-        node.__line__ = line + 1
-        return node
-
-    construct_mapping = loader.construct_mapping
-
-    def custom_construct_mapping(node, deep=False):
-        mapping = construct_mapping(node, deep=deep)
-        mapping['__line__'] = node.__line__
-        return mapping
-    loader.compose_node = compose_node
-    loader.construct_mapping = custom_construct_mapping
-    data = loader.get_single_data()
-    return data
-
-
-def isolate_yaml_snippets_from_line_numbers(yaml_dict, line_numbers):
-    changed_repos = {}
-
-    for dl in line_numbers:
-        match = None
-        for name, values in yaml_dict.items():
-            if name == '__line__':
-                continue
-            if not isinstance(values, dict):
-                print("not a dict %s %s" % (name, values))
-                continue
-            # print("comparing to repo %s values %s" % (name, values))
-            if values['__line__'] <= dl:
-                if match and match['__line__'] > values['__line__']:
-                    continue
-                match = values
-                match['repo'] = name
-        if match:
-            changed_repos[match['repo']] = match
-    return changed_repos
-
-
 def main():
     detected_errors = []
 
-    # See if UPSTREAM_NAME remote is available and use it as it's expected to be setup by CI
-    # Otherwise fall back to origin/master
     try:
-        cmd = ('git config --get remote.%s.url' % UPSTREAM_NAME).split()
-        try:
-            remote_url = subprocess.check_output(cmd).decode('utf-8').strip()
-            # Remote exists
-            # Check url
-            if remote_url != DIFF_REPO:
-                detected_errors.append('%s remote url [%s] is different than %s' % (UPSTREAM_NAME, remote_url, DIFF_REPO))
-                return detected_errors
-
-            target_branch = '%s/%s' % (UPSTREAM_NAME, DIFF_BRANCH)
-        except subprocess.CalledProcessError:
-            # No remote so fall back to origin/master
-            print('WARNING: No remote %s detected, falling back to origin master. Make sure it is up to date.' % UPSTREAM_NAME)
-            target_branch = 'origin/master'
-
-        cmd = ('git diff --unified=0 %s' % target_branch).split()
-        diff = subprocess.check_output(cmd).decode('utf-8')
-    except subprocess.CalledProcessError as ex:
+        diffed_lines = get_changed_lines()
+    except (RuntimeError, subprocess.CalledProcessError) as ex:
         detected_errors.append('%s' % ex)
         return detected_errors
-    # print("output", diff)
-
-    diffed_lines = detect_lines(diff)
     # print("Diff lines %s" % diffed_lines)
 
 
     for path, lines in diffed_lines.items():
-        directory = os.path.join(os.path.dirname(__file__), '..')
-        url = 'file://%s/index.yaml' % directory
+        url = 'file://%s' % INDEX_YAML
         path = os.path.abspath(path)
         if path not in get_all_distribution_filenames(url):
             # print("not verifying diff of file %s" % path)
@@ -347,13 +259,11 @@ def main():
         with Fold():
             print("verifying diff of file '%s'" % path)
             is_eol_distro = path in get_eol_distribution_filenames(url)
-            data = load_yaml_with_lines(path)
-
-            repos = data['repositories']
-            if not repos:
-                continue
-
-            changed_repos = isolate_yaml_snippets_from_line_numbers(repos, lines)
+            changed_repos = {}
+            for name, (full_repo, _) in get_changed_repositories(path, lines).items():
+                repo_entry = dict(full_repo)
+                repo_entry['repo'] = name
+                changed_repos[name] = repo_entry
 
             # print("In file: %s Changed repos are:" % path)
             # pprint.pprint(changed_repos)
