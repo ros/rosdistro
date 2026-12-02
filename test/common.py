@@ -79,6 +79,7 @@ def get_changed_lines(paths=None, repo_root=REPO_ROOT):
     cmd = ['git', '-C', repo_root, 'diff', '--unified=0', base_ref]
     if paths:
         cmd.extend(['--'] + list(paths))
+    print(f"Detecting changed lines with '{' '.join(cmd)}'")
     diff = subprocess.check_output(cmd).decode('utf-8')
     return detect_lines(diff)
 
