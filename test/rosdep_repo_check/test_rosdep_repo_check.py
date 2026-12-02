@@ -56,12 +56,13 @@ class TestRosdepRepositoryCheck(unittest.TestCase):
             raise unittest.SkipTest('No rosdep changes were detected')
 
         for path in ('rosdep/base.yaml', 'rosdep/python.yaml'):
-            if path not in cls._changed_lines:
+            abs_path = os.path.join(cls._repo_root, path)
+            if abs_path not in cls._changed_lines:
                 continue
-            with open(os.path.join(cls._repo_root, path)) as f:
+            with open(abs_path) as f:
                 cls._full_data[path] = yaml.load(f, Loader=AnnotatedSafeLoader)
             isolated_data = isolate_yaml_snippets_from_line_numbers(
-                cls._full_data[path], cls._changed_lines[path])
+                cls._full_data[path], cls._changed_lines[abs_path])
             if not isolated_data:
                 continue
             cls._isolated_data[path] = isolated_data
