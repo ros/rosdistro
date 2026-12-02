@@ -74,18 +74,14 @@ def detect_lines(diffstr):
 
 
 def get_changed_lines(paths=None, repo_root=REPO_ROOT):
-    """Return {abs_path: [changed_line_numbers]} for git diff against the base ref."""
+    """Return {rel_path: [changed_line_numbers]} for git diff against the base ref."""
     base_ref = get_base_ref(repo_root)
     cmd = ['git', '-C', repo_root, 'diff', '--unified=0', base_ref]
     if paths:
-        rel_paths = [os.path.relpath(p, repo_root) if os.path.isabs(p) else p for p in paths]
-        cmd.extend(['--'] + rel_paths)
+        cmd.extend(['--'] + list(paths))
     print(f"Detecting changed lines with '{' '.join(cmd)}'")
     diff = subprocess.check_output(cmd).decode('utf-8')
-    return {
-        os.path.normpath(os.path.join(repo_root, rel_path)): lines
-        for rel_path, lines in detect_lines(diff).items()
-    }
+    return detect_lines(diff)
 
 
 def get_changed_repositories(path, lines):

@@ -241,22 +241,24 @@ def detect_post_eol_release(n, repo, lines):
 
 def main():
     detected_errors = []
-    url = 'file://%s' % INDEX_YAML
 
     try:
-        diffed_lines = get_changed_lines(get_all_distribution_filenames(url))
+        diffed_lines = get_changed_lines()
     except (RuntimeError, subprocess.CalledProcessError) as ex:
         detected_errors.append('%s' % ex)
         return detected_errors
     # print("Diff lines %s" % diffed_lines)
 
-    eol_dist_files = set(get_eol_distribution_filenames(url))
+
     for path, lines in diffed_lines.items():
-        if not lines:
+        url = 'file://%s' % INDEX_YAML
+        path = os.path.abspath(path)
+        if path not in get_all_distribution_filenames(url):
+            # print("not verifying diff of file %s" % path)
             continue
         with Fold():
             print("verifying diff of file '%s'" % path)
-            is_eol_distro = path in eol_dist_files
+            is_eol_distro = path in get_eol_distribution_filenames(url)
             changed_repos = {}
             for name, (full_repo, _) in get_changed_repositories(path, lines).items():
                 repo_entry = dict(full_repo)
