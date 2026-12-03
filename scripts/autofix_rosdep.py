@@ -111,13 +111,13 @@ import time
 import yaml
 
 BASEDIR = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..'))
-sys.path.insert(0, os.path.join(BASEDIR, 'test'))
+sys.path.insert(0, BASEDIR)
 
-from rosdep_repo_check import deb  # noqa: E402
-from rosdep_repo_check import find_package  # noqa: E402
-from rosdep_repo_check import open_compressed_url  # noqa: E402
-from rosdep_repo_check.config import load_config  # noqa: E402
-from rosdep_repo_check.yaml import AnnotatedSafeLoader  # noqa: E402
+from test.rosdep_repo_check import deb  # noqa: E402
+from test.rosdep_repo_check import find_package  # noqa: E402
+from test.rosdep_repo_check import open_compressed_url  # noqa: E402
+from test.rosdep_repo_check.config import load_config  # noqa: E402
+from test.rosdep_repo_check.yaml import AnnotatedSafeLoader  # noqa: E402
 
 ARTIFACTS_DIR = os.path.join(BASEDIR, 'artifacts')
 FIXES_REPORT = os.path.join(ARTIFACTS_DIR, 'fixes.txt')
