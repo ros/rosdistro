@@ -182,6 +182,7 @@ cython3:
   fedora: [python3-Cython]
   gentoo: [dev-python/cython]
   nixos: [python3Packages.cython]
+  rhel: [python3-Cython]
   ubuntu: [cython3]
 datamodel-code-generator:
   arch:
@@ -725,6 +726,7 @@ python3-aiohttp:
   debian: [python3-aiohttp]
   fedora: [python-aiohttp]
   gentoo: [dev-python/aiohttp]
+  nixos: [python3Packages.aiohttp]
   opensuse: [python-aiohttp]
   rhel:
     '*': [python3-aiohttp]
@@ -1177,6 +1179,10 @@ python3-carla-canvas-pip:
   '*':
     pip:
       packages: [carla-canvas]
+python3-carla-pack-registry-pip:
+  '*':
+    pip:
+      packages: [carla-pack-registry]
 python3-catkin-lint:
   debian:
     '*': [catkin-lint]
@@ -2035,6 +2041,7 @@ python3-fiona:
 python3-flake8:
   alpine: [py3-flake8]
   arch: [flake8]
+  conda: [flake8]
   debian: [python3-flake8]
   fedora: [python3-flake8]
   freebsd: [devel/py-flake8]
@@ -2830,6 +2837,7 @@ python3-hypothesis:
   debian: [python3-hypothesis]
   fedora: [python3-hypothesis]
   gentoo: [dev-python/hypothesis]
+  nixos: [python3Packages.hypothesis]
   ubuntu: [python3-hypothesis]
 python3-icecream:
   debian: [python3-icecream]
@@ -3339,6 +3347,20 @@ python3-lxml:
       packages: [lxml]
   rhel: ['python%{python3_pkgversion}-lxml']
   ubuntu: [python3-lxml]
+python3-lz4:
+  alpine: [py3-lz4]
+  arch: [python-lz4]
+  debian: [python3-lz4]
+  fedora: [python3-lz4]
+  freebsd: [archivers/py-lz4]
+  gentoo: [dev-python/lz4]
+  nixos: [python3Packages.lz4]
+  opensuse: [python3-lz4]
+  osx:
+    pip:
+      packages: [lz4]
+  rhel: [python3-lz4]
+  ubuntu: [python3-lz4]
 python3-magic:
   arch: [python-magic]
   debian: [python3-magic]
@@ -3893,6 +3915,10 @@ python3-ntplib:
     '*': ['python%{python3_pkgversion}-ntplib']
     '7': null
   ubuntu: [python3-ntplib]
+python3-nudged-pip:
+  '*':
+    pip:
+      packages: [nudged]
 python3-numba:
   debian: [python3-numba]
   ubuntu: [python3-numba]
@@ -4965,6 +4991,7 @@ python3-pymap3d:
     buster: null
     stretch: null
   gentoo: [sci-geosciences/pymap3d]
+  nixos: [python3Packages.pymap3d]
   openembedded: [python3-pymap3d@meta-ros2]
   ubuntu:
     '*': [python3-pymap3d]
@@ -5391,6 +5418,16 @@ python3-pyside6.qtgui:
     focal: null
     jammy: null
     noble: null
+python3-pyside6.qtnetwork:
+  debian:
+    '*': [python3-pyside6.qtnetwork]
+    bookworm: null
+    bullseye: null
+  ubuntu:
+    '*': [python3-pyside6.qtnetwork]
+    focal: null
+    jammy: null
+    noble: null
 python3-pyside6.qtqml:
   debian:
     '*': [python3-pyside6.qtqml]
@@ -5408,6 +5445,26 @@ python3-pyside6.qttest:
     bullseye: null
   ubuntu:
     '*': [python3-pyside6.qttest]
+    focal: null
+    jammy: null
+    noble: null
+python3-pyside6.qtwebenginecore:
+  debian:
+    '*': [python3-pyside6.qtwebenginecore]
+    bookworm: null
+    bullseye: null
+  ubuntu:
+    '*': [python3-pyside6.qtwebenginecore]
+    focal: null
+    jammy: null
+    noble: null
+python3-pyside6.qtwebenginewidgets:
+  debian:
+    '*': [python3-pyside6.qtwebenginewidgets]
+    bookworm: null
+    bullseye: null
+  ubuntu:
+    '*': [python3-pyside6.qtwebenginewidgets]
     focal: null
     jammy: null
     noble: null
@@ -5474,6 +5531,7 @@ python3-pyswarms-pip:
 python3-pytest:
   alpine: [py3-pytest]
   arch: [python-pytest]
+  conda: [pytest]
   debian: [python3-pytest]
   fedora: [python3-pytest]
   freebsd: [devel/py-pytest]
@@ -6377,6 +6435,7 @@ python3-setproctitle:
 python3-setuptools:
   alpine: [py3-setuptools]
   arch: [python-setuptools]
+  conda: [setuptools]
   debian: [python3-setuptools]
   fedora: [python3-setuptools]
   freebsd: [devel/py-setuptools]
@@ -6950,6 +7009,10 @@ python3-tensorboardX-pip:
   ubuntu:
     pip:
       packages: [tensorboardX]
+python3-tensorflow-pip:
+  '*':
+    pip:
+      packages: [tensorflow]
 python3-termcolor:
   debian: [python3-termcolor]
   fedora: [python3-termcolor]
@@ -7187,6 +7250,19 @@ python3-triangle-pip:
   ubuntu:
     pip:
       packages: [triangle]
+python3-trimesh:
+  alpine: [py3-trimesh]
+  arch: [python-trimesh]
+  debian:
+    '*': [python3-trimesh]
+    bookworm: null
+  fedora: [python3-trimesh]
+  gentoo: [dev-python/trimesh]
+  ubuntu:
+    '*': [python3-trimesh]
+    focal: null
+    jammy: null
+    noble: null
 python3-trimesh-pip:
   debian:
     pip:
@@ -7404,12 +7480,20 @@ python3-usd:
 python3-utm:
   debian:
     '*': [python3-utm]
-    bookworm: null
-    bullseye: null
+    bookworm:
+      pip:
+        packages: [utm]
+    bullseye:
+      pip:
+        packages: [utm]
   ubuntu:
     '*': [python3-utm]
-    focal: null
-    jammy: null
+    focal:
+      pip:
+        packages: [utm]
+    jammy:
+      pip:
+        packages: [utm]
 python3-uvicorn:
   alpine: [uvicorn]
   debian: [python3-uvicorn]
@@ -7449,7 +7533,7 @@ python3-vcstool:
   macports:
     pip:
       packages: [vcstool]
-  nixos: [vcstool]
+  nixos: [vcs2l]
   openembedded: [python3-vcstool@meta-ros-common]
   osx:
     pip:
@@ -7753,6 +7837,23 @@ python3-zmq:
   nixos: [python3Packages.pyzmq]
   rhel: [python3-zmq]
   ubuntu: [python3-zmq]
+python3-zstandard:
+  alpine: [py3-zstandard]
+  arch: [python-zstandard]
+  debian: [python3-zstandard]
+  fedora: [python3-zstandard]
+  freebsd: [archivers/py-zstandard]
+  gentoo: [dev-python/zstandard]
+  nixos: [python3Packages.zstandard]
+  opensuse: [python3-zstandard]
+  osx:
+    pip:
+      packages: [zstandard]
+  rhel: [python3-zstandard]
+  ubuntu:
+    '*': [python3-zstandard]
+    focal: null
+    jammy: null
 python3-zxing-cpp:
   alpine: [py3-zxing-cpp]
   debian: [python3-zxing-cpp]
