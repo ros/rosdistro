@@ -1,26 +1,83 @@
 ---
 name: Automated review
 on:  # yamllint disable-line rule:truthy
-  pull_request_target:
+  workflow_run:
+    workflows:
+    - "Automated review Prep"
     types:
-    - opened
-    - ready_for_review
-    - reopened
-    - synchronize
+    - completed
 
 permissions:
-  pull-requests: write
+  contents: read
 
 jobs:
   automated_review:
     name: Generate automated review
     runs-on: ubuntu-latest
-    if: ${{ !github.event.pull_request.draft }}
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    permissions:
+      actions: read  # for actions/download-artifact to fetch PR metadata
+      contents: read  # for actions/checkout and fetching PR commit
+      pull-requests: write  # for rosdistro-reviewer to post PR reviews
     steps:
-    - uses: actions/checkout@v4
+    - name: Download PR event artifact
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: pr-event
+        path: ${{ runner.temp }}/pr-event
+        github-token: "${{ secrets.GITHUB_TOKEN }}"
+        run-id: ${{ github.event.workflow_run.id }}
+    - name: Read PR metadata
+      id: pr
+      run: |
+        EVENT_FILE="${{ runner.temp }}/pr-event/event.json"
+        PR_NUMBER="$(jq -er '.pull_request.number // empty' "$EVENT_FILE")"
+        BASE_SHA="$(jq -er '.pull_request.base.sha // empty' "$EVENT_FILE")"
+        HEAD_SHA="$(jq -er '.pull_request.head.sha // empty' "$EVENT_FILE")"
+        if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+          echo "::error::Invalid PR number '$PR_NUMBER'"
+          exit 1
+        fi
+        if ! [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::Invalid base SHA '$BASE_SHA'"
+          exit 1
+        fi
+        if ! [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::Invalid head SHA '$HEAD_SHA'"
+          exit 1
+        fi
+        {
+          echo "number=$PR_NUMBER"
+          echo "base_sha=$BASE_SHA"
+          echo "head_sha=$HEAD_SHA"
+        } >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         fetch-depth: 0
-    - run: git fetch origin ${{ github.event.pull_request.head.sha }}
-    - uses: ros-infrastructure/rosdistro-reviewer@main
-      with:
-        token: ${{ github.token }}
+    - name: Fetch PR head commit
+      env:
+        HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+      run: git fetch origin "$HEAD_SHA"
+    - name: Set up rosdistro-reviewer
+      run: |
+        python3 -m venv "${{ runner.temp }}/.rosdistro-reviewer-venv"
+        . "${{ runner.temp }}/.rosdistro-reviewer-venv/bin/activate"
+        python -m pip install --quiet \
+          "rosdistro-reviewer[github] @ git+https://github.com/ros-infrastructure/rosdistro-reviewer.git@main"
+    - name: Generate automated review
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITHUB_EVENT_PATH: ${{ runner.temp }}/pr-event/event.json
+        BASE_SHA: ${{ steps.pr.outputs.base_sha }}
+        HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        PR_NUMBER: ${{ steps.pr.outputs.number }}
+      run: |
+        . "${{ runner.temp }}/.rosdistro-reviewer-venv/bin/activate"
+        rosdistro-reviewer \
+          --log-base /dev/null \
+          --log-level DEBUG \
+          --target-ref "$BASE_SHA" \
+          --head-ref "$HEAD_SHA" \
+          --github-pull-request "${{ github.repository }}#$PR_NUMBER"
