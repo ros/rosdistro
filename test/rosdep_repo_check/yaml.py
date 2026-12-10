@@ -117,13 +117,20 @@ def isolate_yaml_snippets_from_line_numbers(yaml_dict, line_numbers):
 
     for dl in line_numbers:
         for name, values in reversed(yaml_dict.items()):
+            # AnnotatedDict, AnnotatedList, and AnnotatedStr have __line__;
+            # None, bool, int, float, etc. do not, so fall back to the key's __line__.
+            line = getattr(values, '__line__', getattr(name, '__line__', None))
+            # Valid rosdep and distribution files always use string keys (which have __line__).
+            # Skip keys lacking __line__ so invalid non-string keys in a PR don't crash the test.
+            if line is None:
+                continue
+            # Walking entries in reverse order, the first entry starting on or before dl contains line dl.
+            if line > dl:
+                continue
             if isinstance(values, AnnotatedSafeLoader.AnnotatedDict):
-                if values.__line__ <= dl:
-                    merge_dict(matches,
-                               {name: isolate_yaml_snippets_from_line_numbers(values, [dl])})
-                    break
-            elif isinstance(values, AnnotatedSafeLoader.AnnotatedList):
-                if values.__line__ <= dl:
-                    matches[name] = values
-                    break
+                merge_dict(matches,
+                           {name: isolate_yaml_snippets_from_line_numbers(values, [dl])})
+            else:
+                matches[name] = values
+            break
     return matches

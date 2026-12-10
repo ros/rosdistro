@@ -1,0 +1,23 @@
+---
+name: "Pull Request Labeler Prep"
+# this is fine since gha runs with yaml 1.2
+on:  # yamllint disable-line rule:truthy
+- pull_request
+
+permissions: {}
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Write PR number
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        printf '%s\n' "$PR_NUMBER" > "${{ runner.temp }}/pr-number.txt"
+    - name: Upload PR number artifact
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: pr-number
+        path: ${{ runner.temp }}/pr-number.txt
+        retention-days: 1

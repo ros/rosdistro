@@ -25,13 +25,10 @@
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
 
-import os
-
 from rosdistro.verify import verify_files_identical
 
+from .common import INDEX_YAML
 from .fold_block import Fold
-
-FILES_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
 
 def test_verify_files_identical():
@@ -42,5 +39,5 @@ If this fails you can run 'rosdistro_reformat index.yaml' to help cleanup.
 can be installed via `sudo apt install python3-rosdistro`.
 """)
 
-        index_url = 'file://' + FILES_DIR + '/index.yaml'
+        index_url = 'file://' + INDEX_YAML
         assert verify_files_identical(index_url), fold.get_message()

@@ -2,19 +2,44 @@
 name: "Pull Request Labeler"
 # this is fine since gha runs with yaml 1.2
 on:  # yamllint disable-line rule:truthy
-- pull_request_target
+  workflow_run:
+    workflows:
+    - "Pull Request Labeler Prep"
+    types:
+    - completed
 
 permissions:
   contents: read
 
 jobs:
   triage:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     permissions:
+      actions: read  # for actions/download-artifact to fetch PR number
       contents: read  # for actions/labeler to determine modified files
       pull-requests: write  # for actions/labeler to add labels to PRs
     runs-on: ubuntu-latest
     steps:
+    - name: Download PR number artifact
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: pr-number
+        path: ${{ runner.temp }}/pr-number
+        github-token: "${{ secrets.GITHUB_TOKEN }}"
+        run-id: ${{ github.event.workflow_run.id }}
+    - name: Read PR number
+      id: pr
+      run: |
+        PR_NUMBER="$(tr -d '[:space:]' < "${{ runner.temp }}/pr-number/pr-number.txt")"
+        if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+          echo "::error::Invalid PR number '$PR_NUMBER'"
+          exit 1
+        fi
+        echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
     - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13  # v7.0.0
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
         configuration-path: ".github/labeler-config.yaml"
+        pr-number: "${{ steps.pr.outputs.number }}"
