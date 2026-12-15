@@ -220,7 +220,7 @@ Work has been proposed to add a separate installer for AUR packages [ros-infrast
 * openSUSE Repositories: Pool and Updates
 * You can search for packages on https://software.opensuse.org
 
-openSUSE is community supported and is not covered by the rosdep repository check, so reviewers verify these entries by hand.
+openSUSE is community supported and is not covered by the rosdep repository check.
 
 #### pip
 
