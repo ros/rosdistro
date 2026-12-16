@@ -44,7 +44,7 @@ More info at https://github.com/ros/rosdistro/blob/master/CONTRIBUTING.md#guidel
 - NixOS/nixpkgs: https://search.nixos.org/packages
   - OPTIONAL
 - openSUSE: https://software.opensuse.org/package/
-  - IF AVAILABLE
+  - OPTIONAL
 - RHEL: [Find a binary RPM in AlmaLinux or EPEL](https://github.com/ros/rosdistro/blob/master/CONTRIBUTING.md#rhelcentos)
   - IF AVAILABLE
 

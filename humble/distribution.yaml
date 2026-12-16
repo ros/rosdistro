@@ -455,7 +455,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/ament_lint-release.git
-      version: 0.12.15-1
+      version: 0.12.16-1
     source:
       test_pull_requests: true
       type: git
@@ -1089,6 +1089,7 @@ repositories:
       version: main
     release:
       packages:
+      - autoware_internal_control_msgs
       - autoware_internal_debug_msgs
       - autoware_internal_localization_msgs
       - autoware_internal_metric_msgs
@@ -1098,7 +1099,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/autoware_internal_msgs-release.git
-      version: 1.16.0-1
+      version: 1.17.0-1
     source:
       type: git
       url: https://github.com/autowarefoundation/autoware_internal_msgs.git
@@ -1116,7 +1117,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/autoware_lanelet2_extension-release.git
-      version: 1.2.0-1
+      version: 1.3.0-1
     source:
       type: git
       url: https://github.com/autowarefoundation/autoware_lanelet2_extension.git
@@ -1151,19 +1152,26 @@ repositories:
       version: main
     status: developed
   autoware_rviz_plugins:
+    doc:
+      type: git
+      url: https://github.com/autowarefoundation/autoware_rviz_plugins.git
+      version: main
     release:
       packages:
       - autoware_localization_rviz_plugin
+      - autoware_minimap_overlay_rviz_plugin
       - autoware_mission_details_overlay_rviz_plugin
       - autoware_overlay_rviz_plugin
       - autoware_perception_rviz_plugin
       - autoware_planning_rviz_plugin
+      - autoware_polar_grid
       - autoware_string_stamped_rviz_plugin
       - autoware_topic_text_overlay_rviz_plugin
+      - tier4_datetime_rviz_plugin
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/autoware_rviz_plugins-release.git
-      version: 0.5.0-1
+      version: 0.7.0-1
     source:
       type: git
       url: https://github.com/autowarefoundation/autoware_rviz_plugins.git
@@ -1176,6 +1184,7 @@ repositories:
       - autoware_utils_debug
       - autoware_utils_diagnostics
       - autoware_utils_geometry
+      - autoware_utils_launch
       - autoware_utils_logging
       - autoware_utils_math
       - autoware_utils_pcl
@@ -1187,7 +1196,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/autoware_utils-release.git
-      version: 1.9.0-1
+      version: 1.12.0-1
     source:
       type: git
       url: https://github.com/autowarefoundation/autoware_utils.git
@@ -1362,7 +1371,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/behaviortree_cpp_v4-release.git
-      version: 4.11.1-1
+      version: 4.11.2-1
     source:
       type: git
       url: https://github.com/BehaviorTree/BehaviorTree.CPP.git
@@ -1381,7 +1390,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/beluga-release.git
-      version: 2.1.1-1
+      version: 2.2.0-1
     source:
       test_commits: false
       test_pull_requests: false
@@ -1495,6 +1504,21 @@ repositories:
     source:
       type: git
       url: https://github.com/tesseract-robotics/boost_plugin_loader.git
+      version: main
+    status: developed
+  btick:
+    doc:
+      type: git
+      url: https://github.com/SherifFathey/btick_docs.git
+      version: main
+    release:
+      tags:
+        release: release/humble/{package}/{version}
+      url: https://github.com/SherifFathey/btick-release.git
+      version: 1.0.1-1
+    source:
+      type: git
+      url: https://github.com/SherifFathey/btick.git
       version: main
     status: developed
   callback_isolated_executor:
@@ -3041,6 +3065,9 @@ repositories:
       - etsi_its_msgs
       - etsi_its_msgs_utils
       - etsi_its_primitives_conversion
+      - etsi_its_rtcmem_ts_coding
+      - etsi_its_rtcmem_ts_conversion
+      - etsi_its_rtcmem_ts_msgs
       - etsi_its_rviz_plugins
       - etsi_its_spatem_ts_coding
       - etsi_its_spatem_ts_conversion
@@ -3051,7 +3078,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/etsi_its_messages-release.git
-      version: 3.5.0-1
+      version: 3.6.0-1
     source:
       type: git
       url: https://github.com/ika-rwth-aachen/etsi_its_messages.git
@@ -3081,7 +3108,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/event_camera_msgs-release.git
-      version: 2.0.1-1
+      version: 2.0.2-1
     source:
       type: git
       url: https://github.com/ros-event-camera/event_camera_msgs.git
@@ -3296,6 +3323,16 @@ repositories:
       url: https://github.com/eProsima/Fast-CDR.git
       version: 1.0.x
     status: maintained
+  fastdds_transport_viz:
+    doc:
+      type: git
+      url: https://github.com/atinfinity/fastdds_transport_viz.git
+      version: main
+    source:
+      type: git
+      url: https://github.com/atinfinity/fastdds_transport_viz.git
+      version: main
+    status: developed
   fastrtps:
     release:
       tags:
@@ -3686,7 +3723,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/foxglove_bridge-release.git
-      version: 3.7.0-2
+      version: 3.7.1-1
     source:
       type: git
       url: https://github.com/foxglove/foxglove-sdk.git
@@ -6058,7 +6095,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mavlink-gbp-release.git
-      version: 2026.11.11-1
+      version: 2026.12.12-1
     source:
       type: git
       url: https://github.com/ros2-gbp/mavlink-gbp-release.git
@@ -6076,10 +6113,12 @@ repositories:
       - mavros_examples
       - mavros_extras
       - mavros_msgs
+      - mavros_px4_events
+      - test_mavros
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mavros-release.git
-      version: 2.17.0-1
+      version: 2.18.0-1
     source:
       type: git
       url: https://github.com/mavlink/mavros.git
@@ -6281,6 +6320,14 @@ repositories:
       type: git
       url: https://github.com/hiran-t/MITI-sdk.git
       version: main
+    release:
+      packages:
+      - libmiti
+      - miti_bridge
+      tags:
+        release: release/humble/{package}/{version}
+      url: https://github.com/ros2-gbp/miti_sdk-release.git
+      version: 0.1.4-1
     source:
       test_pull_requests: true
       type: git
@@ -6461,7 +6508,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mola-release.git
-      version: 3.7.0-1
+      version: 3.8.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mola.git
@@ -6574,10 +6621,20 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mola_lidar_odometry-release.git
-      version: 3.7.0-1
+      version: 3.8.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mola_lidar_odometry.git
+      version: develop
+    status: developed
+  mola_map_partition:
+    doc:
+      type: git
+      url: https://github.com/MOLAorg/mola_map_partition.git
+      version: develop
+    source:
+      type: git
+      url: https://github.com/MOLAorg/mola_map_partition.git
       version: develop
     status: developed
   mola_mapper:
@@ -6589,7 +6646,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mola_mapper-release.git
-      version: 0.2.0-1
+      version: 0.3.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mola_mapper.git
@@ -6635,7 +6692,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mola_state_estimation-release.git
-      version: 3.5.0-1
+      version: 3.6.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mola_state_estimation.git
@@ -6650,7 +6707,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mola_test_datasets-release.git
-      version: 0.6.1-1
+      version: 0.7.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mola_test_datasets.git
@@ -6853,7 +6910,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mp2p_icp-release.git
-      version: 3.3.0-1
+      version: 3.4.0-1
     source:
       type: git
       url: https://github.com/MOLAorg/mp2p_icp.git
@@ -6924,7 +6981,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mrpt3-release.git
-      version: 3.8.0-1
+      version: 3.8.1-1
     source:
       type: git
       url: https://github.com/MRPT/mrpt.git
@@ -6965,7 +7022,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mrpt_navigation-release.git
-      version: 2.9.0-1
+      version: 2.10.0-1
     source:
       type: git
       url: https://github.com/mrpt-ros-pkg/mrpt_navigation.git
@@ -7138,7 +7195,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/mvsim-release.git
-      version: 2.3.0-1
+      version: 2.3.1-1
     source:
       type: git
       url: https://github.com/MRPT/mvsim.git
@@ -7204,7 +7261,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/nanoflann-release.git
-      version: 2.0.2-1
+      version: 2.1.0-1
     source:
       type: git
       url: https://github.com/jlblancoc/nanoflann.git
@@ -8033,6 +8090,12 @@ repositories:
       url: https://github.com/reazon-research/openarm_ros2.git
       version: main
     status: developed
+  opencv_apps:
+    release:
+      tags:
+        release: release/humble/{package}/{version}
+      url: https://github.com/ros-perception/opencv_apps-release.git
+      version: 3.1.2-1
   openeb_vendor:
     doc:
       type: git
@@ -10536,6 +10599,16 @@ repositories:
       url: https://github.com/cra-ros-pkg/robot_localization.git
       version: humble-devel
     status: maintained
+  robot_monitor:
+    doc:
+      type: git
+      url: https://github.com/PhysicalFleet/robot_monitor.git
+      version: main
+    source:
+      type: git
+      url: https://github.com/PhysicalFleet/robot_monitor.git
+      version: main
+    status: developed
   robot_state_publisher:
     doc:
       type: git
@@ -10572,6 +10645,20 @@ repositories:
       type: git
       url: https://github.com/robotiq/robotiq-ros.git
       version: main
+    release:
+      packages:
+      - robotiq_controllers
+      - robotiq_description
+      - robotiq_driver
+      - robotiq_grippers_sdk_vendor
+      - robotiq_msgs
+      - robotiq_tactile_sdk_vendor
+      - robotiq_test_support
+      - robotiq_tsf
+      tags:
+        release: release/humble/{package}/{version}
+      url: https://github.com/ros2-gbp/robotiq-ros-release.git
+      version: 1.4.1-1
     source:
       type: git
       url: https://github.com/robotiq/robotiq-ros.git
@@ -10931,14 +11018,6 @@ repositories:
       type: git
       url: https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
       version: main
-    release:
-      packages:
-      - robotiq_controllers
-      - robotiq_description
-      tags:
-        release: release/humble/{package}/{version}
-      url: https://github.com/ros2-gbp/ros2_robotiq_gripper-release.git
-      version: 0.0.1-1
     source:
       type: git
       url: https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
@@ -11101,6 +11180,26 @@ repositories:
       type: git
       url: https://github.com/ishaanbhimwal/ros2tree.git
       version: main
+    status: developed
+  ros_amr_interop:
+    doc:
+      type: git
+      url: https://github.com/inorbit-ai/ros_amr_interop.git
+      version: humble-devel
+    release:
+      packages:
+      - massrobotics_amr_sender
+      - vda5050_connector
+      - vda5050_msgs
+      - vda5050_serializer
+      tags:
+        release: release/humble/{package}/{version}
+      url: https://github.com/inorbit-ai/ros_amr_interop-release.git
+      version: 2.0.2-1
+    source:
+      type: git
+      url: https://github.com/inorbit-ai/ros_amr_interop.git
+      version: humble-devel
     status: developed
   ros_babel_fish:
     doc:
@@ -12358,7 +12457,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/septentrio_gnss_driver_ros2-release.git
-      version: 1.5.0-1
+      version: 1.5.1-1
     source:
       test_pull_requests: true
       type: git
@@ -12419,7 +12518,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/sick_safevisionary_base-release.git
-      version: 1.0.1-1
+      version: 1.0.2-1
     source:
       type: git
       url: https://github.com/SICKAG/sick_safevisionary_base.git
@@ -13783,7 +13882,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/turtlebot3-release.git
-      version: 2.3.7-1
+      version: 2.4.1-1
     source:
       type: git
       url: https://github.com/ROBOTIS-GIT/turtlebot3.git
@@ -14275,7 +14374,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/Universal_Robots_Client_Library-release.git
-      version: 2.18.0-1
+      version: 2.19.0-1
     source:
       type: git
       url: https://github.com/UniversalRobots/Universal_Robots_Client_Library.git
@@ -15001,7 +15100,7 @@ repositories:
       tags:
         release: release/humble/{package}/{version}
       url: https://github.com/ros2-gbp/xacro-release.git
-      version: 2.1.2-1
+      version: 2.2.0-1
     source:
       type: git
       url: https://github.com/ros/xacro.git
