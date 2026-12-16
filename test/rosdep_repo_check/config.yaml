@@ -21,11 +21,6 @@ package_sources:
   - !rpm_mirrorlist_url https://mirrors.rpmfusion.org/mirrorlist?repo=free-fedora-$releasever&arch=$basearch
   openembedded:
   - !layer_index_url http://layers.openembedded.org/layerindex/api/
-  opensuse:
-  - !rpm_base_url http://download.opensuse.org/distribution/leap/$releasever/repo/oss/
-  - !rpm_base_url http://download.opensuse.org/distribution/leap/$releasever/repo/non-oss/
-  - !rpm_base_url http://download.opensuse.org/update/leap/$releasever/oss/
-  - !rpm_base_url http://download.opensuse.org/update/leap/$releasever/non-oss/
   rhel:
   - !rpm_mirrorlist_url https://mirrors.fedoraproject.org/mirrorlist?repo=epel-$releasever&arch=$basearch
   - '8':
@@ -65,8 +60,6 @@ package_dashboards:
   url: https://packages.fedoraproject.org/pkgs/{source_name}/{binary_name}/
 - pattern: !regular_expression .*://layers.openembedded.org/layerindex/api/recipes/([^/]+)
   url: https://layers.openembedded.org/layerindex/recipe/\1/
-- pattern: !regular_expression .*//download.opensuse.org/.*
-  url: https://software.opensuse.org/package/{source_name}
 - pattern: !regular_expression .*//archive.ubuntu.com/ubuntu/.*
   url: https://packages.ubuntu.com/{os_code_name}/{binary_name}
 - pattern: !regular_expression .*//dl-cdn.alpinelinux.org/alpine/[^/]+/([^/]+)/.*
@@ -89,8 +82,6 @@ supported_versions:
   - '43'
   - '44'
   - '45'
-  opensuse:
-  - '15.2'
   openembedded:
   - master
   rhel:
@@ -115,8 +106,6 @@ supported_arches:
   debian:
   - amd64
   fedora:
-  - x86_64
-  opensuse:
   - x86_64
   openembedded:
   - ''
