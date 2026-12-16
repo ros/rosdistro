@@ -1,0 +1,50 @@
+---
+name: Workflow lint
+# this is fine since gha runs with yaml 1.2
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: ['master']
+    paths: ['.github/**']
+  pull_request:
+    paths: ['.github/**']
+
+permissions: {}
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Run zizmor
+      run: pipx run zizmor==1.33.1 --offline --min-severity high --format github .github/workflows
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+    - name: Install actionlint
+      env:
+        ACTIONLINT_VERSION: 1.7.12
+        ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      run: |
+        tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+        curl -fsSLo "$RUNNER_TEMP/$tarball" \
+          "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$tarball"
+        echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+        tar xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" actionlint
+    - name: Run actionlint
+      env:
+        # Emit GitHub annotations so findings show up on the PR diff.
+        # yamllint disable-line rule:line-length
+        ACTIONLINT_FORMAT: '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}}::{{$err.Message}}\n{{end}}'
+      run: '"$RUNNER_TEMP/actionlint" -format "$ACTIONLINT_FORMAT"'
