@@ -6,9 +6,15 @@ on:  # yamllint disable-line rule:truthy
   schedule:
   - cron: '0 11 * * *'  # runs at 11am UTC every day => early morning in US
 
+permissions: {}
+
 jobs:
   stale:
     runs-on: ubuntu-latest
+    permissions:
+      actions: write  # for actions/stale to persist its state in the cache
+      issues: write  # for actions/stale to label PRs
+      pull-requests: write  # for actions/stale to label and comment on PRs
     steps:
     - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93  # v11.0.0
       # https://github.com/marketplace/actions/close-stale-issues
