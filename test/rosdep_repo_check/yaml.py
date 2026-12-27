@@ -134,3 +134,24 @@ def isolate_yaml_snippets_from_line_numbers(yaml_dict, line_numbers):
                 matches[name] = values
             break
     return matches
+
+
+def isolate_changed_rosdep_rules(rules, line_numbers, previous_rules, supported_versions):
+    """Include wildcard rules newly exposed by removing a version override."""
+    changed = isolate_yaml_snippets_from_line_numbers(rules, line_numbers)
+    # Deletion-only hunks have no line numbers in the new file. Selecting the
+    # wildcard itself would also recheck versions that already used it.
+    for key, platforms in rules.items():
+        previous = previous_rules.get(key)
+        if not isinstance(platforms, dict) or not isinstance(previous, dict):
+            continue
+        for os_name, versions in platforms.items():
+            if not isinstance(versions, dict) or '*' not in versions:
+                continue
+            old_versions = previous.get(os_name)
+            if not isinstance(old_versions, dict):
+                continue
+            for version in supported_versions.get(os_name, ()):
+                if version in old_versions and version not in versions:
+                    changed.setdefault(key, {}).setdefault(os_name, {})[version] = versions['*']
+    return changed

@@ -27,18 +27,19 @@
 
 import os
 import pprint
+import subprocess
 import sys
 import unittest
 import yaml
 
-from ..common import get_changed_lines, REPO_ROOT
+from ..common import get_base_ref, get_changed_lines, REPO_ROOT
 from . import get_package_link
 from . import SkipPlatform
 from .config import load_config
 from .suggest import make_suggestion
 from .verify import verify_rules
 from .yaml import AnnotatedSafeLoader
-from .yaml import isolate_yaml_snippets_from_line_numbers
+from .yaml import isolate_changed_rosdep_rules
 
 
 class TestRosdepRepositoryCheck(unittest.TestCase):
@@ -60,8 +61,12 @@ class TestRosdepRepositoryCheck(unittest.TestCase):
                 continue
             with open(os.path.join(cls._repo_root, path)) as f:
                 cls._full_data[path] = yaml.load(f, Loader=AnnotatedSafeLoader)
-            isolated_data = isolate_yaml_snippets_from_line_numbers(
-                cls._full_data[path], cls._changed_lines[path])
+            base_ref = get_base_ref(cls._repo_root)
+            previous = yaml.safe_load(subprocess.check_output(
+                ['git', '-C', cls._repo_root, 'show', f'{base_ref}:{path}']))
+            isolated_data = isolate_changed_rosdep_rules(
+                cls._full_data[path], cls._changed_lines[path], previous,
+                cls._config['supported_versions'])
             if not isolated_data:
                 continue
             cls._isolated_data[path] = isolated_data
