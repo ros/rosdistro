@@ -29,42 +29,35 @@
 import argparse
 import os
 import sys
+from collections import Counter
+from pathlib import Path
+
 import yaml
-
-from rosdep2.sources_list import load_cached_sources_list, DataSourceMatcher, SourcesListLoader, CachedDataSource
-from rosdep2.lookup import RosdepLookup
-from rosdep2.rospkg_loader import DEFAULT_VIEW_KEY
-
-from rosdep2.sources_list import *
+from rosdep2 import create_default_installer_context
+from rosdep2.lookup import ResolutionError, RosdepDefinition
+from rosdep2.sources_list import CachedDataSource, DataSourceMatcher
+from rosdistro import get_distribution_file, get_index
 
 
-def create_default_sources():
-    sources = []
-    # get all rosdistro files
-    basedir = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..'))
-    filepath = os.path.join(basedir, 'index-v4.yaml')
-    with open(filepath) as f:
-        content = f.read()
-    index = yaml.safe_load(content)
-    for distro, metadata in index['distributions'].items():
+def get_targets(basedir):
+    # Check release packages and rosdep rules from the same checkout.
+    index = get_index((basedir / 'index-v4.yaml').as_uri())
+    for distro, metadata in index.distributions.items():
         if metadata['distribution_status'] == 'end-of-life':
-            # Skip end-of-life distributions
             continue
-        distfile = 'file://' + basedir + '/' + distro + '/distribution.yaml'
-        print('loading %s' % distfile)
-        try:
-            rds = RosDistroSource(distro)
-        except KeyError:
-            # When first adding a ROS distro to the repository, it won't yet
-            # exist at the URL that RosDistroSource fetches from github.  When
-            # trying to index it, RosDistroSource will throw a KeyError.  If we
-            # see that KeyError, just ignore it and don't add the distro to the
-            # list of sources.
-            continue
+        distribution = get_distribution_file(index, distro)
+        for os_name, codenames in distribution.release_platforms.items():
+            for os_codename in codenames:
+                yield os_name, os_codename, distribution
 
-        rosdep_data = get_gbprepo_as_rosdep_data(distro)
-        sources.append(CachedDataSource('yaml', distfile, [distro], rosdep_data))
+    # Keep the original rosdep-only checks without loading EOL releases.
+    yield 'ubuntu', 'trusty', None
+    yield 'ubuntu', 'xenial', None
+    yield 'osx', 'homebrew', None
 
+
+def create_default_sources(basedir):
+    sources = []
     for filename in os.listdir(os.path.join(basedir, 'rosdep')):
         if not filename.endswith('yaml'):
             continue
@@ -73,55 +66,52 @@ def create_default_sources():
             content = f.read()
         rosdep_data = yaml.safe_load(content)
         tag = 'osx' if 'osx-' in filepath else ''
-        sources.append(CachedDataSource('yaml', 'file://' + filepath, [tag], rosdep_data))
+        sources.append(CachedDataSource('yaml', Path(filepath).as_uri(), [tag], rosdep_data))
     return sources
 
 
-def check_duplicates(sources, os_name, os_codename):
-    # output debug info
-    print('checking sources')
-    for source in sources:
-        print('- %s' % source.url)
+def check_duplicates(sources, os_name, os_codename, distribution=None):
+    context = create_default_installer_context()
+    installers = context.get_os_installer_keys(os_name)
+    if os_name == 'osx' and os_codename == 'homebrew':
+        # MacPorts rules do not conflict with Homebrew rules.
+        installers = [key for key in installers if key != 'macports']
+    default = context.get_default_os_installer_key(os_name)
 
-    # create lookup
-    sources_loader = SourcesListLoader(sources)
-    lookup = RosdepLookup.create_from_rospkg(sources_loader=sources_loader)
+    # The same ROS package can be released in multiple distributions.
+    # Start a fresh comparison for each distribution and release platform.
+    origins = {}
+    if distribution is not None:
+        origins = dict.fromkeys(
+            distribution.release_packages, distribution.name + '/distribution.yaml')
 
-    # check if duplicates
-    print("checking duplicates")
-    db_name_view = {}
+    # Compare sources before rosdep merges same-name rules into one view.
+    counts = Counter(key for source in sources for key in source.rosdep_data)
     has_duplicates = False
-    # to avoid merge views
-    view = lookup._load_view_dependencies(DEFAULT_VIEW_KEY, lookup.loader)
-    for view_key in lookup.rosdep_db.get_view_dependencies(DEFAULT_VIEW_KEY):
-        db_entry = lookup.rosdep_db.get_view_data(view_key)
-        print('* %s' % view_key)
-        for dep_name, dep_data in db_entry.rosdep_data.items():
-            # skip unknown os names
-            if os_name not in dep_data.keys():
+    for source in sources:
+        for dep_name, dep_data in source.rosdep_data.items():
+            if counts[dep_name] == 1 and dep_name not in origins:
                 continue
-            # skip unknown os codenames
-            if (
-                isinstance(dep_data[os_name], dict) and
-                'pip' not in dep_data[os_name].keys() and
-                os_codename not in dep_data[os_name].keys()
-            ):
+            try:
+                RosdepDefinition(dep_name, dep_data).get_rule_for_platform(
+                    os_name, os_codename, installers, default)
+            except ResolutionError:
                 continue
-            if dep_name in db_name_view:
-                print('%s (%s, %s) is multiply defined in\n\t%s and \n\t%s\n' %
-                      (dep_name, os_name, os_codename, db_name_view[dep_name], view_key))
+            if dep_name in origins:
+                print(f'{dep_name} ({os_name}, {os_codename}) is multiply defined in\n'
+                      f'\t{origins[dep_name]} and\n\t{source.url}\n')
                 has_duplicates = True
-            db_name_view[dep_name] = view_key
+            origins[dep_name] = source.url
     return not has_duplicates
 
 
 def main(infile):
-    sources = create_default_sources()
-    matcher = DataSourceMatcher.create_default()
+    basedir = Path(__file__).resolve().parents[1]
+    sources = create_default_sources(basedir)
 
     print('default sources')
     for source in sources:
-        print('- %s' % source.url)
+        print(f'- {source.url}')
 
     # replace with infile
     for filename in infile:
@@ -131,7 +121,7 @@ def main(infile):
         rosdep_data = yaml.safe_load(content)
         # osx-homebrew uses osx tag
         tag = 'osx' if 'osx-' in filepath else ''
-        model = CachedDataSource('yaml', 'file://' + filepath, [tag], rosdep_data)
+        model = CachedDataSource('yaml', Path(filepath).as_uri(), [tag], rosdep_data)
         # add sources if not exists
         if not [x for x in sources if os.path.basename(filename) == os.path.basename(x.url)]:
             sources.append(model)
@@ -140,17 +130,12 @@ def main(infile):
             sources = [model if os.path.basename(filename) == os.path.basename(x.url) else x for x in sources]
 
     ret = True
-    for tag in [['indigo', 'ubuntu', 'trusty'],
-                ['jade', 'ubuntu', 'trusty'],
-                ['kinetic', 'ubuntu', 'xenial'],
-                ['lunar', 'ubuntu', 'xenial'],
-                ['', 'osx', 'homebrew']]:
-        matcher.tags = tag
-        print('checking with %s' % matcher.tags)
-        os_name = tag[1]
-        os_codename = tag[2]
+    for os_name, os_codename, distribution in get_targets(basedir):
+        distro = distribution.name if distribution is not None else ''
+        matcher = DataSourceMatcher([distro, os_name, os_codename])
+        print(f'checking with {matcher.tags}')
         ret &= check_duplicates([x for x in sources if matcher.matches(x)],
-                                os_name, os_codename)
+                                os_name, os_codename, distribution)
     return ret
 
 
