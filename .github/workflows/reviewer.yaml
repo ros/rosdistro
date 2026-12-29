@@ -1,6 +1,8 @@
 ---
 name: Automated review
 on:  # yamllint disable-line rule:truthy
+  # Runs in the base repository context. The PR head is fetched for diffing
+  # only; never check it out or execute anything from it in this workflow.
   pull_request_target:
     types:
     - opened
@@ -8,19 +10,26 @@ on:  # yamllint disable-line rule:truthy
     - reopened
     - synchronize
 
-permissions:
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   automated_review:
     name: Generate automated review
     runs-on: ubuntu-latest
     if: ${{ !github.event.pull_request.draft }}
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         fetch-depth: 0
-    - run: git fetch origin ${{ github.event.pull_request.head.sha }}
+    - name: Fetch PR head commit
+      env:
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: git fetch origin "$HEAD_SHA"
     - uses: ros-infrastructure/rosdistro-reviewer@main
-      with:
-        token: ${{ github.token }}
