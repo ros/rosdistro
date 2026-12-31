@@ -3,6 +3,7 @@ import yaml
 
 from .verify import verify_rules
 from .yaml import AnnotatedSafeLoader
+from .yaml import isolate_changed_rosdep_rules
 from .yaml import isolate_yaml_snippets_from_line_numbers
 
 
@@ -116,3 +117,36 @@ def test_isolate_scalar_values(line, expected):
     )
 
     assert isolate_yaml_snippets_from_line_numbers(data, [line]) == expected
+
+
+@pytest.mark.parametrize('override', ['null', '[old-package]'])
+def test_removed_override_checks_only_newly_exposed_version(override):
+    source = (
+        'example:\n'
+        '  ubuntu:\n'
+        "    '*': [default-package]\n"
+        '    jammy: [other-package]\n'
+    )
+    previous = yaml.safe_load(source + '    noble: ' + override + '\n')
+    rules = yaml.load(source, Loader=AnnotatedSafeLoader)
+    config = {
+        'package_sources': {'ubuntu': []},
+        'supported_versions': {'ubuntu': ['jammy', 'noble', 'resolute']},
+        'supported_arches': {'ubuntu': ['amd64']},
+        'name_replacements': {},
+    }
+
+    changed = isolate_changed_rosdep_rules(rules, [], previous, config['supported_versions'])
+    assert list(verify_rules(config, changed, rules)) == [
+        ('ubuntu', 'noble', 'amd64', 'example', 'default-package', None),
+    ]
+
+
+def test_removal_without_wildcard_keeps_only_changed_lines():
+    previous = yaml.safe_load('example:\n  ubuntu:\n    noble: null\n    jammy: [old]\n')
+    rules = yaml.load('example:\n  ubuntu:\n    jammy: [new]\n', Loader=AnnotatedSafeLoader)
+
+    assert isolate_changed_rosdep_rules(
+        rules, [3], previous, {'ubuntu': ['jammy', 'noble']}) == {
+        'example': {'ubuntu': {'jammy': ['new']}},
+    }
