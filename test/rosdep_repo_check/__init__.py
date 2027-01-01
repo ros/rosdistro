@@ -26,6 +26,8 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 from gzip import GzipFile
+from http.client import HTTPException
+from io import BytesIO
 from lzma import LZMAFile
 import socket
 import sys
@@ -103,12 +105,16 @@ def open_compressed_url(url, retry=2, retry_period=1, timeout=10):
     :param timeout: number of seconds to wait for the remote host to respond.
 
     :returns: file-like object for streaming file data.
+
+    The response is downloaded in full before returning. Callers consume the
+    data gradually, and a server may drop a connection which sits idle.
     """
     request = Request(url, headers={
         'User-Agent': 'rosdep_repo_check/1.0',
     })
     try:
-        f = urlopen(request, timeout=timeout)
+        with urlopen(request, timeout=timeout) as f:
+            data = BytesIO(f.read())
     except HTTPError as e:
         if e.code == 503 and retry:
             time.sleep(retry_period)
@@ -124,14 +130,22 @@ def open_compressed_url(url, retry=2, retry_period=1, timeout=10):
                 url, retry=retry - 1, retry_period=retry_period,
                 timeout=timeout)
         raise URLError(str(e) + ' (%s)' % url)
+    except (HTTPException, OSError) as e:
+        # The connection failed or was closed before the download completed
+        if retry:
+            time.sleep(retry_period)
+            return open_gz_url(
+                url, retry=retry - 1, retry_period=retry_period,
+                timeout=timeout)
+        raise URLError(str(e) + ' (%s)' % url)
     if is_probably_gzip(f):
-        return GzipFile(fileobj=f, mode='rb')
+        return GzipFile(fileobj=data, mode='rb')
     elif is_probably_lzma(f):
-        return LZMAFile(f, mode='rb')
+        return LZMAFile(data, mode='rb')
     elif is_probably_zstd(f):
         dctx = ZstdDecompressor()
-        return dctx.stream_reader(f)
-    return f
+        return dctx.stream_reader(data)
+    return data
 
 
 class PackageEntry(str):
