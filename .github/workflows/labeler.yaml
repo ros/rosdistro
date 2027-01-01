@@ -2,7 +2,9 @@
 name: "Pull Request Labeler"
 # this is fine since gha runs with yaml 1.2
 on:  # yamllint disable-line rule:truthy
-  workflow_run:
+  # The PR number comes from an untrusted artifact; worst case is labels
+  # applied to the wrong PR.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows:
     - "Pull Request Labeler Prep"
     types:

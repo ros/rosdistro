@@ -3,7 +3,7 @@ name: Automated review
 on:  # yamllint disable-line rule:truthy
   # Runs in the base repository context. The PR head is fetched for diffing
   # only; never check it out or execute anything from it in this workflow.
-  pull_request_target:
+  pull_request_target:  # zizmor: ignore[dangerous-triggers] see comment above
     types:
     - opened
     - ready_for_review
@@ -25,7 +25,8 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+    # Credentials stay for the head fetch; nothing uploads .git.
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # zizmor: ignore[artipacked] v7.0.1
       with:
         fetch-depth: 0
     - name: Fetch PR head commit
